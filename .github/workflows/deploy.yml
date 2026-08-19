@@ -1,0 +1,137 @@
+name: Build and publish Vidora
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: vidora
+          POSTGRES_PASSWORD: vidora
+          POSTGRES_DB: vidora
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 6
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Byte compile every module
+        run: python -m compileall -q app seed wsgi.py
+
+      - name: Start the app against a real database and build the schema
+        env:
+          DATABASE_URL: postgresql+psycopg2://vidora:vidora@localhost:5432/vidora
+          SECRET_KEY: ci-only-secret
+        run: |
+          python - <<'PY'
+          from app import create_app
+          from app.db import db
+          from sqlalchemy import inspect
+
+          app = create_app()
+          with app.app_context():
+              tables = sorted(inspect(db.engine).get_table_names())
+              print("tables created:", tables)
+              assert "users" in tables, "the users table was not created"
+              assert "videos" in tables, "the videos table was not created"
+
+          client = app.test_client()
+          assert client.get("/healthz").status_code == 200, "health endpoint did not answer"
+          assert client.get("/").status_code == 200, "dashboard did not render"
+          assert client.get("/login").status_code == 200, "sign in page did not render"
+          print("smoke checks passed")
+          PY
+
+  publish:
+    name: Publish the image
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.name.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Work out the image name
+        id: name
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Sign in to the container registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ steps.name.outputs.image }}:${{ github.sha }}
+            ${{ steps.name.outputs.image }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Report the image
+        run: |
+          echo "Pushed ${{ steps.name.outputs.image }}:${{ github.sha }}"
+          echo "Roll it out with:"
+          echo "  az containerapp update -n vidora-web -g vidora-rg --image ${{ steps.name.outputs.image }}:${{ github.sha }}"
+
+  deploy:
+    name: Roll out to Container Apps
+    needs: publish
+    if: vars.AZURE_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Azure login
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Update the container app
+        run: |
+          az containerapp update \
+            --name vidora-web \
+            --resource-group vidora-rg \
+            --image "${{ needs.publish.outputs.image }}:${{ github.sha }}"
+
+      - name: Wait for the revision to run
+        run: |
+          for attempt in $(seq 1 15); do
+            STATE=$(az containerapp revision list -n vidora-web -g vidora-rg \
+              --query "sort_by([?properties.active], &properties.createdTime)[-1].properties.runningState" -o tsv)
+            echo "attempt $attempt -> $STATE"
+            if [ "$STATE" = "Running" ]; then exit 0; fi
+            sleep 10
+          done
+          echo "The revision did not reach a running state in time."
+          exit 1

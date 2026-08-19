@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Join · Vidora{% endblock %}
+{% block content %}
+<div class="card-form">
+  <h2>Create your account</h2>
+  <form method="post">
+    <label>Display name</label>
+    <input name="name" value="{{ name }}" maxlength="80" required>
+    <label>Email</label>
+    <input name="email" type="email" value="{{ email }}" required>
+    <label>Password <span class="muted small">(6+ characters)</span></label>
+    <input name="password" type="password" required>
+    <button class="btn accent wide" type="submit">Join Vidora</button>
+  </form>
+  <p class="muted small">New accounts are viewers. Creator access is granted by an admin.</p>
+</div>
+{% endblock %}

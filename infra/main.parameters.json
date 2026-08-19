@@ -1,0 +1,10 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "appName": { "value": "vidora" },
+    "pgAdmin": { "value": "vidoraadmin" },
+    "pgPassword": { "value": "REPLACE-with-a-strong-password!23" },
+    "flaskSecret": { "value": "REPLACE-with-a-long-random-string" }
+  }
+}

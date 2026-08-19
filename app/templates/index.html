@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Vidora · discover{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>{% if search %}Results for “{{ search }}”{% else %}Fresh clips{% endif %}</h1>
+  <p>{% if search %}{{ cards|length }} match(es).{% else %}Browse the latest uploads. Sign in to comment and rate.{% endif %}</p>
+  <div class="chips">
+    <a class="chip {{ 'on' if not genre }}" href="{{ url_for('main.index') }}">All</a>
+    {% for g in GENRES %}
+      <a class="chip {{ 'on' if genre==g }}" href="{{ url_for('main.index', genre=g) }}">{{ g }}</a>
+    {% endfor %}
+  </div>
+</section>
+
+{% if not cards %}
+  <div class="empty">No videos here yet.</div>
+{% else %}
+<div class="grid">
+  {% for c in cards %}
+  <a class="tile" href="{{ url_for('main.watch', vid=c.id) }}">
+    <div class="poster">
+      {% if c.thumb_url %}<img src="{{ c.thumb_url }}" alt="">{% else %}<span class="ph">▷</span>{% endif %}
+      {% if c.duration %}<span class="dur">{{ '%d:%02d'|format(c.duration//60, c.duration%60) }}</span>{% endif %}
+    </div>
+    <div class="tmeta">
+      <h3>{{ c.title }}</h3>
+      <div class="row">
+        <span class="badge">{{ c.genre }}</span>
+        <span class="badge age">{{ c.age_rating }}</span>
+        <span class="muted">{{ '★ %.1f (%d)'|format(c.avg, c.count) if c.count else 'unrated' }}</span>
+      </div>
+      <div class="muted small">{{ c.creator }}{% if c.views %} · {{ c.views }} views{% endif %}</div>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

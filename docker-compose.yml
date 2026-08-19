@@ -1,0 +1,38 @@
+# Local dev stack: the Vidora container + PostgreSQL + Redis.
+# Blob Storage and Azure AI Vision are cloud-only; leave their vars blank locally
+# (uploads to Blob and tagging are simply skipped / degrade gracefully).
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      SECRET_KEY: dev-secret
+      DATABASE_URL: postgresql+psycopg2://vidora:vidora@db:5432/vidora
+      REDIS_URL: redis://cache:6379/0
+      STORAGE_CONNECTION_STRING: ${STORAGE_CONNECTION_STRING:-}
+      VIDEO_CONTAINER: media
+      VISION_ENDPOINT: ${VISION_ENDPOINT:-}
+      VISION_KEY: ${VISION_KEY:-}
+    depends_on:
+      - db
+      - cache
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: vidora
+      POSTGRES_PASSWORD: vidora
+      POSTGRES_DB: vidora
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  cache:
+    image: redis:7
+    ports:
+      - "6379:6379"
+
+volumes:
+  pgdata:

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}{{ v.title }} · Vidora{% endblock %}
+{% block content %}
+<div class="watch" data-vid="{{ v.id }}" data-authed="{{ 'yes' if current_user else 'no' }}">
+  <div class="player-col">
+    <video class="player" controls playsinline
+           {% if v.thumb_url %}poster="{{ v.thumb_url }}"{% endif %}
+           src="{{ v.video_url }}"></video>
+
+    <h1 class="wtitle">{{ v.title }}</h1>
+    <div class="row wmeta">
+      <span class="badge">{{ v.genre }}</span>
+      <span class="badge age">{{ v.age_rating }}</span>
+      <span class="muted">{{ v.views }} views</span>
+      <span class="muted" id="ratingLine">{{ '★ %.1f (%d)'|format(avg, count) if count else 'unrated' }}</span>
+    </div>
+    <div class="row wmeta small muted">
+      {% if v.publisher %}<span>Publisher: {{ v.publisher }}</span>{% endif %}
+      {% if v.producer %}<span>· Producer: {{ v.producer }}</span>{% endif %}
+      <span>· by {{ v.creator.display_name }}</span>
+    </div>
+
+    {% if v.description %}<p class="desc">{{ v.description }}</p>{% endif %}
+
+    {% if tags %}
+    <div class="tagbox">
+      <h4>Auto-detected tags <span class="muted small">(Azure AI Vision)</span></h4>
+      <div class="chips">{% for t in tags %}<span class="chip tag">{{ t }}</span>{% endfor %}</div>
+    </div>
+    {% endif %}
+
+    <div class="rate">
+      <h4>Rate this clip</h4>
+      <div class="stars" id="stars">
+        {% for n in [1,2,3,4,5] %}<span class="star" data-n="{{ n }}">★</span>{% endfor %}
+      </div>
+      <span class="muted small" id="rateHint">{{ 'Click a star.' if current_user else 'Sign in to rate.' }}</span>
+    </div>
+  </div>
+
+  <aside class="side">
+    <h4>Comments (<span id="cCount">{{ comments|length }}</span>)</h4>
+    <div class="cform">
+      <input id="cBody" placeholder="{{ 'Write a comment…' if current_user else 'Sign in to comment' }}"
+             {{ '' if current_user else 'disabled' }}>
+      <button id="cSend" {{ '' if current_user else 'disabled' }}>Post</button>
+    </div>
+    <div id="cList">
+      {% for c in comments %}
+        <div class="cmt"><div class="who">{{ c.author_name }} <span class="muted small">{{ c.created_at.strftime('%d %b %Y') }}</span></div><div class="body">{{ c.body }}</div></div>
+      {% else %}
+        <div class="muted small" id="cEmpty">No comments yet.</div>
+      {% endfor %}
+    </div>
+  </aside>
+</div>
+{% endblock %}

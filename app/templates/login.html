@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Vidora{% endblock %}
+{% block content %}
+<div class="card-form">
+  <h2>Sign in</h2>
+  <form method="post">
+    <label>Email</label>
+    <input name="email" type="email" value="{{ email }}" required>
+    <label>Password</label>
+    <input name="password" type="password" required>
+    <button class="btn accent wide" type="submit">Sign in</button>
+  </form>
+  <p class="muted small">New here? <a href="{{ url_for('auth.register') }}">Create an account</a>.</p>
+</div>
+{% endblock %}

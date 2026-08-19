@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+*.sqlite
+.DS_Store
+
+# Working notes, not part of the submission
+docs/
+
+# Slide deck goes to Blackboard, not here
+presentation/

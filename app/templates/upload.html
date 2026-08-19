@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Upload · Vidora{% endblock %}
+{% block content %}
+<div class="card-form wide-form">
+  <h2>Upload a clip</h2>
+  <p class="muted small">The server generates a thumbnail and content tags automatically after upload.</p>
+  <form method="post" enctype="multipart/form-data">
+    <label>Title *</label>
+    <input name="title" maxlength="160" required>
+
+    <label>Description</label>
+    <textarea name="description" rows="3" maxlength="1000"></textarea>
+
+    <div class="two">
+      <div><label>Publisher</label><input name="publisher" maxlength="120"></div>
+      <div><label>Producer</label><input name="producer" maxlength="120"></div>
+    </div>
+
+    <div class="two">
+      <div><label>Genre</label>
+        <select name="genre">{% for g in GENRES %}<option>{{ g }}</option>{% endfor %}</select>
+      </div>
+      <div><label>Age rating</label>
+        <select name="age_rating">
+          {% for a in ['U','PG','12','15','18'] %}<option {{ 'selected' if a=='PG' }}>{{ a }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <label>Video file * <span class="muted small">(mp4 / webm / mov / m4v)</span></label>
+    <input name="video" type="file" accept="video/mp4,video/webm,video/quicktime" required>
+
+    <button class="btn accent wide" type="submit">Publish clip</button>
+  </form>
+</div>
+{% endblock %}
