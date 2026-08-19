@@ -13,7 +13,7 @@ The whole thing is one Docker image running on Azure Container Apps.
 - Azure Blob Storage for the video files and thumbnails
 - ffmpeg inside the container to pull a thumbnail and the duration out of each upload
 - Azure AI Vision to tag the thumbnails, which then feed search
-- Redis to cache the dashboard query (used in the local stack)
+- A short-lived cache on the dashboard query, in Redis when one is configured and in the process itself when there is not
 - GitHub Actions to test, build the image and publish it
 
 ## Running it locally
@@ -60,7 +60,7 @@ app/            the Flask app
   routes/       pages and the small JSON API
   media.py      ffmpeg thumbnail and duration
   vision.py     Azure AI Vision tagging
-  cache.py      Redis cache, turns itself off if REDIS_URL is empty
+  cache.py      dashboard cache, Redis or in-process
   storage.py    Blob uploads
   templates/    the HTML
 Dockerfile      the image
@@ -79,9 +79,10 @@ published to GitHub Container Registry, then rolled out with:
 az containerapp update -n vidora-web -g vidora-rg --image ghcr.io/<user>/vidora:latest
 ```
 
-Redis is not deployed on Azure because the managed cache has no free tier. The
-app checks for `REDIS_URL` and reads straight from PostgreSQL when it is empty,
-so it runs fine without it.
+The managed Redis cache is not deployed on Azure because it has no free tier.
+`app/cache.py` falls back to an in-process cache when `REDIS_URL` is empty, so
+the dashboard is still cached, just per replica rather than shared. The health
+endpoint reports which backend is live.
 
 ## Settings
 

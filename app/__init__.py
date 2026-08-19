@@ -44,7 +44,22 @@ def create_app(config_class=Config):
 
     @app.get("/healthz")
     def healthz():
-        return {"status": "ok"}, 200
+        from . import cache
+        from sqlalchemy import text
+
+        try:
+            db.session.execute(text("SELECT 1"))
+            database = "up"
+        except Exception:
+            database = "down"
+
+        return {
+            "status": "ok" if database == "up" else "degraded",
+            "database": database,
+            "cache": cache.backend(),
+            "storage": "configured" if app.config["STORAGE_CONNECTION_STRING"] else "not configured",
+            "vision": "configured" if app.config["VISION_KEY"] else "not configured",
+        }, 200 if database == "up" else 503
 
     with app.app_context():
         db.create_all()
